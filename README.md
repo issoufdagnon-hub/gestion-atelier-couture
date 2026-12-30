@@ -11,7 +11,21 @@ Application PWA pour les couturières indépendantes : rendez-vous, fiches clien
 | Vêtements qui disparaissent | Onglet Commandes : numéro de dépôt unique et statut (reçu, en cours, prêt, livré) |
 | Modèles oubliés | Chaque commande garde le modèle demandé, le tissu et les notes |
 
-L'onglet Accueil affiche les commandes en retard, les vêtements prêts à livrer, les rendez-vous du jour et les dernières actions.
+L'onglet Accueil affiche les commandes en retard, les vêtements prêts à livrer, les rendez-vous du jour, la sauvegarde et les dernières actions.
+
+## Sauvegarde des données
+
+Les données restent dans le téléphone. Sur l'Accueil, le bloc « Sauvegarde » permet de :
+
+- **Sauvegarder mes données** : crée un fichier `sauvegarde-atelier-AAAA-MM-JJ.json` (partagé vers WhatsApp, Drive… si le téléphone le permet, sinon téléchargé) ;
+- **Copier le texte de sauvegarde** : solution de secours, à coller dans un message WhatsApp envoyé à soi-même ;
+- **Restaurer** depuis un fichier ou un texte collé, par exemple sur un nouveau téléphone.
+
+Une alerte s'affiche si aucune sauvegarde n'a été faite depuis 7 jours.
+
+## Tickets de dépôt
+
+Chaque dépôt reçoit un numéro unique du type `D-261230-0012` (date, puis compteur qui ne revient jamais en arrière). Dans l'onglet Commandes, on retrouve un dépôt en tapant le numéro complet, ou seulement le dernier nombre (« 12 »), le nom de la cliente ou le vêtement.
 
 ## Structure
 
@@ -20,7 +34,11 @@ L'onglet Accueil affiche les commandes en retard, les vêtements prêts à livre
 - `src/components/` : un écran par onglet
 - `public/sw.js` : cache hors ligne
 
-Pour ajouter un problème plus tard : ajouter un champ dans le noyau, ou un nouveau magasin dans `database.js` (avec une hausse de `VERSION_BASE`), puis une fonction dans `repository.js` et un écran.
+Pour ajouter un problème plus tard : ajouter un champ dans le noyau, ou un nouveau magasin dans `database.js`, puis une fonction dans `repository.js` et un écran.
+
+Pour un nouveau magasin : passer `VERSION_BASE` à 2 et ajouter un bloc `if (ancienneVersion < 2) { ... }` à la fin de `upgrade()`. Ne jamais modifier les blocs déjà publiés : sinon l'appli ne peut plus ouvrir sa base chez les couturières qui l'utilisent déjà.
+
+Mode hors ligne (`public/sw.js`) : la page est chargée depuis Internet quand c'est possible, pour que les nouvelles versions arrivent ; sans connexion, la dernière version gardée s'affiche.
 
 ## Lancer le projet
 
@@ -35,7 +53,8 @@ npm run build    # génère dist/ pour l'hébergement
 - Pas de synchronisation entre téléphones : chaque téléphone a sa propre base.
 - Pas de photo du vêtement ni de photo de référence du modèle (le champ existe déjà dans la commande).
 - Rappels de rendez-vous : le téléphone ouvre WhatsApp ou SMS avec le message prêt, à valider d'un appui. Un envoi automatique demanderait l'API WhatsApp Business ou un fournisseur SMS (module à part, avec un coût).
-- Pas encore testé dans un navigateur : les dépendances n'ont pas pu être installées dans l'environnement de création.
+- Testé dans un navigateur simulé (pas encore sur un vrai téléphone).
+- Dans la version APK, le partage et le téléchargement du fichier de sauvegarde peuvent ne pas marcher : utiliser alors « Copier le texte de sauvegarde ».
 
 ## Construire l'APK Android
 

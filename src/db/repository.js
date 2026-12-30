@@ -1,5 +1,5 @@
 // repository.js : lecture et écriture des données de l'atelier.
-import { ouvrirBase } from './database.js';
+import { ouvrirBase, MAGASINS, NOM_BASE, VERSION_BASE } from './database.js';
 
 export const STATUTS_COMMANDE = [
   { valeur: 'recu', libelle: 'Reçu' },
@@ -32,14 +32,22 @@ async function journaliser(tx, action, entite, entiteId, detail = '') {
   });
 }
 
-// Génère un numéro de dépôt lisible, du type D-260630-0412.
-function nouveauNumeroDepot() {
+// Numéro de dépôt lisible et unique, du type D-261230-0012.
+// Le dernier nombre vient d'un compteur gardé dans la base (jamais deux fois le même).
+async function nouveauNumeroDepot(tx) {
+  const parametres = tx.objectStore('parametres');
+  const index = tx.objectStore('commandes').index('numeroDepot');
   const d = new Date();
-  const aa = String(d.getFullYear()).slice(-2);
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const jj = String(d.getDate()).padStart(2, '0');
-  const alea = String(Math.floor(Math.random() * 10000)).padStart(4, '0');
-  return `D-${aa}${mm}${jj}-${alea}`;
+  const date = `${String(d.getFullYear()).slice(-2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  let compteur = ((await parametres.get('compteurDepot'))?.valeur || 0) + 1;
+  let numero = `D-${date}-${String(compteur).padStart(4, '0')}`;
+  // Sécurité pour les anciens numéros tirés au hasard : on saute ceux déjà pris.
+  while (await index.getKey(numero)) {
+    compteur += 1;
+    numero = `D-${date}-${String(compteur).padStart(4, '0')}`;
+  }
+  await parametres.put({ cle: 'compteurDepot', valeur: compteur });
+  return numero;
 }
 
 // === CLIENTS ===
@@ -90,9 +98,10 @@ export async function lireCommandes() {
 
 export async function ajouterCommande({ clientId, vetement, modele, tissu = '', echeance = '', prix = 0, notes = '' }) {
   const db = await ouvrirBase();
+  const tx = db.transaction(['commandes', 'journal', 'parametres'], 'readwrite');
   const commande = {
     id: crypto.randomUUID(),
-    numeroDepot: nouveauNumeroDepot(),
+    numeroDepot: await nouveauNumeroDepot(tx),
     clientId,
     vetement: vetement.trim(),
     modele: modele.trim(),
@@ -105,7 +114,6 @@ export async function ajouterCommande({ clientId, vetement, modele, tissu = '', 
     dateDepot: maintenant(),
     historiqueStatut: [{ statut: 'recu', dateHeure: maintenant() }],
   };
-  const tx = db.transaction(['commandes', 'journal'], 'readwrite');
   await tx.objectStore('commandes').add(commande);
   await journaliser(tx, 'creation', 'commande', commande.id, commande.numeroDepot);
   await tx.done;
@@ -184,4 +192,59 @@ export async function lireJournal(limite = 50) {
   const db = await ouvrirBase();
   const entrees = await db.getAll('journal');
   return entrees.sort((a, b) => b.dateHeure.localeCompare(a.dateHeure)).slice(0, limite);
+}
+
+// === SAUVEGARDE ===
+// Toutes les données de l'atelier dans un seul fichier, à garder hors du téléphone
+// (WhatsApp, Google Drive, e-mail). Permet de tout retrouver sur un autre téléphone.
+
+export async function exporterDonnees() {
+  const db = await ouvrirBase();
+  const donnees = {};
+  for (const magasin of MAGASINS) donnees[magasin] = await db.getAll(magasin);
+  return {
+    appli: NOM_BASE,
+    versionBase: VERSION_BASE,
+    dateSauvegarde: maintenant(),
+    donnees,
+  };
+}
+
+export async function noterSauvegarde() {
+  const db = await ouvrirBase();
+  await db.put('parametres', { cle: 'derniereSauvegarde', valeur: maintenant() });
+}
+
+export async function lireDerniereSauvegarde() {
+  const db = await ouvrirBase();
+  return (await db.get('parametres', 'derniereSauvegarde'))?.valeur || null;
+}
+
+// Remet les données d'une sauvegarde. Les fiches déjà présentes avec le même
+// identifiant sont remplacées par celles de la sauvegarde ; les autres restent.
+export async function restaurerDonnees(sauvegarde) {
+  if (!sauvegarde || sauvegarde.appli !== NOM_BASE || typeof sauvegarde.donnees !== 'object') {
+    throw new Error("Ce fichier n'est pas une sauvegarde de l'appli Atelier couture.");
+  }
+  if ((sauvegarde.versionBase || 1) > VERSION_BASE) {
+    throw new Error("Cette sauvegarde vient d'une version plus récente de l'appli. Mets l'appli à jour d'abord.");
+  }
+  const db = await ouvrirBase();
+  const tx = db.transaction(MAGASINS, 'readwrite');
+  const compte = {};
+  for (const magasin of MAGASINS) {
+    const lignes = Array.isArray(sauvegarde.donnees[magasin]) ? sauvegarde.donnees[magasin] : [];
+    // Le compteur de dépôts ne doit jamais reculer, sinon un numéro pourrait revenir.
+    for (const ligne of lignes) {
+      if (magasin === 'parametres' && ligne.cle === 'compteurDepot') {
+        const actuel = (await tx.objectStore('parametres').get('compteurDepot'))?.valeur || 0;
+        if (actuel > (ligne.valeur || 0)) continue;
+      }
+      await tx.objectStore(magasin).put(ligne);
+    }
+    compte[magasin] = lignes.length;
+  }
+  await journaliser(tx, 'restauration', 'sauvegarde', '', `${compte.clients || 0} clients, ${compte.commandes || 0} commandes`);
+  await tx.done;
+  return compte;
 }

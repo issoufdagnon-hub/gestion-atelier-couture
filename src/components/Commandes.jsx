@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { lireClients, lireCommandes, ajouterCommande, changerStatutCommande, STATUTS_COMMANDE } from '../db/repository.js';
+import { correspond, chiffres } from '../modules/texte.js';
 
 const vide = { clientId: '', vetement: '', modele: '', tissu: '', echeance: '', prix: '', notes: '' };
 
@@ -9,6 +10,7 @@ export default function Commandes() {
   const [ouvert, setOuvert] = useState(false);
   const [formulaire, setFormulaire] = useState(vide);
   const [filtre, setFiltre] = useState('');
+  const [recherche, setRecherche] = useState('');
   const [erreur, setErreur] = useState('');
   const [dernierDepot, setDernierDepot] = useState(null);
 
@@ -27,13 +29,14 @@ export default function Commandes() {
     if (!formulaire.modele.trim()) return setErreur('Indique le modèle demandé par le client.');
     try {
       const c = await ajouterCommande(formulaire);
+      setRecherche('');
       setDernierDepot(c.numeroDepot);
       setFormulaire(vide);
       setOuvert(false);
       setErreur('');
       await charger();
     } catch (err) {
-      setErreur(err.message);
+      setErreur(`Le dépôt n'a pas été enregistré : ${err.message}`);
     }
   };
 
@@ -42,13 +45,32 @@ export default function Commandes() {
     await charger();
   };
 
-  const affichees = commandes.filter((c) =>
-    filtre === '' || c.statut === filtre
-  );
+  // Recherche par numéro de ticket (« D-261230-0012 » ou seulement « 12 »), cliente ou vêtement.
+  const numeroCourt = (n = '') => String(Number(n.split('-').pop()) || '');
+  const trouve = (c) => {
+    const r = recherche.trim();
+    if (!r) return true;
+    if (/^[\d\s-]+$/.test(r)) {
+      const n = chiffres(r);
+      // Jusqu'à 4 chiffres : le numéro en fin de ticket. Plus long : une partie du ticket.
+      return n.length <= 4 ? numeroCourt(c.numeroDepot) === String(Number(n)) : chiffres(c.numeroDepot).includes(n);
+    }
+    return correspond(r, c.numeroDepot, nomClient(c.clientId), c.vetement, c.modele);
+  };
+  const affichees = commandes.filter((c) => (filtre === '' || c.statut === filtre) && trouve(c));
+
 
   return (
     <section>
       {dernierDepot && <p className="confirmation">Dépôt enregistré : <strong>{dernierDepot}</strong> (à écrire sur le ticket du client)</p>}
+
+      <div className="barre">
+        <input
+          placeholder="N° de ticket, cliente ou vêtement"
+          value={recherche}
+          onChange={(e) => setRecherche(e.target.value)}
+        />
+      </div>
 
       <div className="barre">
         <select value={filtre} onChange={(e) => setFiltre(e.target.value)}>
@@ -93,7 +115,7 @@ export default function Commandes() {
         </form>
       )}
 
-      {affichees.length === 0 ? <p className="vide">Aucune commande.</p> : (
+      {affichees.length === 0 ? <p className="vide">{recherche ? 'Aucun dépôt trouvé pour cette recherche.' : 'Aucune commande.'}</p> : (
         <ul className="liste">
           {affichees.map((c) => (
             <li key={c.id} className="commande">

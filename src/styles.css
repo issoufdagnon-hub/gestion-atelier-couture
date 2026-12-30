@@ -68,3 +68,4 @@ label input, label select, label textarea { margin-top: 4px; color: var(--texte)
 .erreur { color: var(--alerte); }
 .alerte-texte { color: var(--alerte); font-size: 0.8rem; font-style: normal; }
 .confirmation { background: #e8f6ec; padding: 10px; border-radius: 8px; }
+.actions.colonne { flex-direction: column; }

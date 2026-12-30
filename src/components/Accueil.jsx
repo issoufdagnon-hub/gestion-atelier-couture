@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { lireClients, lireCommandes, lireRendezVous, lireJournal, STATUTS_COMMANDE } from '../db/repository.js';
 import { rendezVousARappeler } from '../modules/rappels.js';
+import Sauvegarde from './Sauvegarde.jsx';
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
 export default function Accueil({ allerA }) {
   const [donnees, setDonnees] = useState(null);
+  const [rafraichir, setRafraichir] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -22,7 +24,7 @@ export default function Accueil({ allerA }) {
         journal,
       });
     })();
-  }, []);
+  }, [rafraichir]);
 
   if (!donnees) return <p>Chargement…</p>;
 
@@ -66,6 +68,8 @@ export default function Accueil({ allerA }) {
           ))}
         </ul>
       )}
+
+      <Sauvegarde apresRestauration={() => setRafraichir((n) => n + 1)} />
 
       <h2>Dernières actions</h2>
       <ul className="liste petit">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { lireClients, ajouterClient, modifierClient, MESURES } from '../db/repository.js';
+import { correspond } from '../modules/texte.js';
 
 const vide = { nom: '', telephone: '', notes: '', mesures: {} };
 
@@ -49,9 +50,8 @@ export default function Clients() {
   const majMesure = (cle, valeur) =>
     setFormulaire((f) => ({ ...f, mesures: { ...f.mesures, [cle]: valeur } }));
 
-  const filtres = clients.filter((c) =>
-    c.nom.toLowerCase().includes(recherche.toLowerCase()) || (c.telephone || '').includes(recherche)
-  );
+  // Recherche sans tenir compte des accents, des majuscules ni des espaces du numéro.
+  const filtres = clients.filter((c) => correspond(recherche, c.nom, c.telephone));
 
   if (edition) {
     return (
@@ -96,7 +96,7 @@ export default function Clients() {
         <input placeholder="Rechercher par nom ou téléphone" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
         <button className="principal" onClick={nouveau}>+ Client</button>
       </div>
-      {filtres.length === 0 ? <p className="vide">Aucun client.</p> : (
+      {filtres.length === 0 ? <p className="vide">{recherche ? 'Aucun client trouvé.' : 'Aucun client.'}</p> : (
         <ul className="liste">
           {filtres.map((c) => (
             <li key={c.id} className="ligne-cliquable" onClick={() => ouvrir(c)}>
