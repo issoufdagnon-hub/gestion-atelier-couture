@@ -1,0 +1,10 @@
+{
+  "name": "Gestion Atelier Couture",
+  "short_name": "Atelier",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#7b3f61",
+  "lang": "fr",
+  "icons": []
+}

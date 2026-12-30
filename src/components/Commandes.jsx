@@ -1,0 +1,120 @@
+import { useEffect, useState } from 'react';
+import { lireClients, lireCommandes, ajouterCommande, changerStatutCommande, STATUTS_COMMANDE } from '../db/repository.js';
+
+const vide = { clientId: '', vetement: '', modele: '', tissu: '', echeance: '', prix: '', notes: '' };
+
+export default function Commandes() {
+  const [clients, setClients] = useState([]);
+  const [commandes, setCommandes] = useState([]);
+  const [ouvert, setOuvert] = useState(false);
+  const [formulaire, setFormulaire] = useState(vide);
+  const [filtre, setFiltre] = useState('');
+  const [erreur, setErreur] = useState('');
+  const [dernierDepot, setDernierDepot] = useState(null);
+
+  const charger = async () => {
+    setClients(await lireClients());
+    setCommandes(await lireCommandes());
+  };
+  useEffect(() => { charger(); }, []);
+
+  const nomClient = (id) => clients.find((c) => c.id === id)?.nom || '—';
+
+  const enregistrer = async (e) => {
+    e.preventDefault();
+    if (!formulaire.clientId) return setErreur('Choisis un client.');
+    if (!formulaire.vetement.trim()) return setErreur('Indique le vêtement.');
+    if (!formulaire.modele.trim()) return setErreur('Indique le modèle demandé par le client.');
+    try {
+      const c = await ajouterCommande(formulaire);
+      setDernierDepot(c.numeroDepot);
+      setFormulaire(vide);
+      setOuvert(false);
+      setErreur('');
+      await charger();
+    } catch (err) {
+      setErreur(err.message);
+    }
+  };
+
+  const changer = async (id, statut) => {
+    await changerStatutCommande(id, statut);
+    await charger();
+  };
+
+  const affichees = commandes.filter((c) =>
+    filtre === '' || c.statut === filtre
+  );
+
+  return (
+    <section>
+      {dernierDepot && <p className="confirmation">Dépôt enregistré : <strong>{dernierDepot}</strong> (à écrire sur le ticket du client)</p>}
+
+      <div className="barre">
+        <select value={filtre} onChange={(e) => setFiltre(e.target.value)}>
+          <option value="">Tous les statuts</option>
+          {STATUTS_COMMANDE.map((s) => <option key={s.valeur} value={s.valeur}>{s.libelle}</option>)}
+        </select>
+        <button className="principal" onClick={() => { setOuvert(!ouvert); setErreur(''); }}>
+          {ouvert ? 'Fermer' : '+ Dépôt'}
+        </button>
+      </div>
+
+      {ouvert && (
+        <form className="formulaire" onSubmit={enregistrer}>
+          <label>Client
+            <select value={formulaire.clientId} onChange={(e) => setFormulaire({ ...formulaire, clientId: e.target.value })}>
+              <option value="">— choisir —</option>
+              {clients.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+            </select>
+          </label>
+          <label>Vêtement (ex. robe, pantalon, boubou)
+            <input value={formulaire.vetement} onChange={(e) => setFormulaire({ ...formulaire, vetement: e.target.value })} />
+          </label>
+          <label>Modèle demandé
+            <input value={formulaire.modele} onChange={(e) => setFormulaire({ ...formulaire, modele: e.target.value })} />
+          </label>
+          <label>Tissu
+            <input value={formulaire.tissu} onChange={(e) => setFormulaire({ ...formulaire, tissu: e.target.value })} />
+          </label>
+          <div className="grille-2">
+            <label>Échéance
+              <input type="date" value={formulaire.echeance} onChange={(e) => setFormulaire({ ...formulaire, echeance: e.target.value })} />
+            </label>
+            <label>Prix (FCFA)
+              <input inputMode="numeric" value={formulaire.prix} onChange={(e) => setFormulaire({ ...formulaire, prix: e.target.value })} />
+            </label>
+          </div>
+          <label>Notes
+            <textarea rows="2" value={formulaire.notes} onChange={(e) => setFormulaire({ ...formulaire, notes: e.target.value })} />
+          </label>
+          {erreur && <p className="erreur">{erreur}</p>}
+          <button type="submit" className="principal">Enregistrer le dépôt</button>
+        </form>
+      )}
+
+      {affichees.length === 0 ? <p className="vide">Aucune commande.</p> : (
+        <ul className="liste">
+          {affichees.map((c) => (
+            <li key={c.id} className="commande">
+              <div><strong>{c.numeroDepot}</strong> · {nomClient(c.clientId)}</div>
+              <div>{c.vetement} — modèle : {c.modele}{c.tissu ? ` (${c.tissu})` : ''}</div>
+              {c.echeance && <div className="petit">Échéance : {c.echeance}</div>}
+              <div className="statuts">
+                {STATUTS_COMMANDE.map((s) => (
+                  <button
+                    key={s.valeur}
+                    className={c.statut === s.valeur ? 'actif' : ''}
+                    onClick={() => changer(c.id, s.valeur)}
+                  >
+                    {s.libelle}
+                  </button>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
