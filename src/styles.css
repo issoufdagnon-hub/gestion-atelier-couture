@@ -83,3 +83,17 @@ label input, label select, label textarea { margin-top: 4px; color: var(--texte)
 .photo-grande { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
 .photo-grande img { max-width: 100%; max-height: 85vh; border-radius: 8px; }
 .photo-grande p { color: #fff; }
+
+/* Bouton retour dans l'en-tête */
+.entete { display: flex; align-items: center; gap: 10px; }
+.entete .retour { background: rgba(255, 255, 255, 0.15); color: #fff; border: 1px solid rgba(255, 255, 255, 0.5); padding: 6px 10px; }
+
+/* Fiche cliente */
+.ticket { font-size: 1.1rem; margin: 6px 0; }
+.ticket strong { color: var(--principal); }
+.ticket-petit { font-size: 0.8rem; color: var(--principal); font-weight: 600; }
+.ligne-titre { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rappel { background: #fff4e5; border-radius: 8px; padding: 8px; margin: 8px 0; font-size: 0.9rem; }
+.rappel p { margin: 0 0 4px; }
+.grille-mesures.lecture p { margin: 4px 0; }
+button.danger { color: var(--alerte); border-color: var(--alerte); }

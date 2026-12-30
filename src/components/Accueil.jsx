@@ -5,7 +5,7 @@ import Sauvegarde from './Sauvegarde.jsx';
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
-export default function Accueil({ allerA }) {
+export default function Accueil({ allerA, ouvrirFiche }) {
   const [donnees, setDonnees] = useState(null);
   const [rafraichir, setRafraichir] = useState(0);
 
@@ -55,7 +55,7 @@ export default function Accueil({ allerA }) {
       {donnees.enRetard.length === 0 ? <p className="vide">Aucune.</p> : (
         <ul className="liste">
           {donnees.enRetard.map((c) => (
-            <li key={c.id}><strong>{c.numeroDepot}</strong> · {c.vetement} · échéance {c.echeance} · {libelleStatut(c.statut)}</li>
+            <li key={c.id} className="ligne-cliquable" onClick={() => ouvrirFiche?.(c.clientId)}><strong>{c.numeroDepot}</strong> · {c.vetement} · récupération prévue le {c.echeance} · {libelleStatut(c.statut)}</li>
           ))}
         </ul>
       )}

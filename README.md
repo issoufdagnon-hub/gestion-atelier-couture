@@ -8,10 +8,23 @@ Application PWA pour les couturières indépendantes : rendez-vous, fiches clien
 |---|---|
 | Rendez-vous mal gérés | Onglet Rendez-vous : prévu, fait, annulé, client absent |
 | Mesures oubliées | Onglet Clients : fiche avec 7 mesures et historique des modifications |
-| Vêtements qui disparaissent | Onglet Commandes : numéro de dépôt unique et statut (reçu, en cours, prêt, livré) |
-| Modèles oubliés | Chaque commande garde le modèle demandé, le tissu et les notes |
+| Vêtements qui disparaissent | Fiche cliente : numéro de ticket unique et état de l'habit (reçu, en cours, prêt, livré) |
+| Modèles oubliés | Fiche cliente : modèle demandé avec photo ou image, photo de l'habit, notes |
 
 L'onglet Accueil affiche les commandes en retard, les vêtements prêts à livrer, les rendez-vous du jour, la sauvegarde et les dernières actions.
+
+## Fiche cliente
+
+Il n'y a plus de page Commandes : tout est dans la fiche de chaque cliente (onglet Clients).
+
+- Nom, téléphone, date d'enregistrement, numéro de ticket.
+- Habit avec photo, mesures, modèle demandé avec photo ou image importée, notes.
+- Prix et paiement : non payé, avance (avec le montant et le reste à payer) ou payé.
+- Date de récupération et état de l'habit.
+- Boutons Modifier, Nouvelle commande pour cette cliente, Supprimer la cliente (elle sort de la liste mais reste dans les sauvegardes).
+- Facture prête à envoyer par WhatsApp ou SMS.
+
+Dans la liste des clientes, un rappel WhatsApp / SMS apparaît à côté d'une cliente quand son rendez-vous ou sa date de récupération est dans 2 jours ou moins. Un bouton « Retour » en haut (et celui d'Android) ramène à l'écran d'avant.
 
 ## Photos du modèle et du tissu
 

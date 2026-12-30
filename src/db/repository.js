@@ -8,6 +8,13 @@ export const STATUTS_COMMANDE = [
   { valeur: 'livre', libelle: 'Livré' },
 ];
 
+// Paiement d'une commande.
+export const PAIEMENTS = [
+  { valeur: 'non_paye', libelle: 'Non payé' },
+  { valeur: 'avance', libelle: 'Avance' },
+  { valeur: 'paye', libelle: 'Payé' },
+];
+
 export const MESURES = [
   { cle: 'tourPoitrine', libelle: 'Tour de poitrine' },
   { cle: 'tourTaille', libelle: 'Tour de taille' },
@@ -88,6 +95,12 @@ export async function modifierClient(id, changements) {
   return maj;
 }
 
+// Supprime une cliente de la liste. Ses données restent dans la base et dans
+// les sauvegardes (rien n'est effacé pour de bon), mais elle n'apparaît plus.
+export async function supprimerClient(id) {
+  return modifierClient(id, { actif: false, dateSuppression: maintenant() });
+}
+
 // === COMMANDES (dépôts de vêtements) ===
 
 export async function lireCommandes() {
@@ -96,7 +109,7 @@ export async function lireCommandes() {
   return commandes.sort((a, b) => b.dateDepot.localeCompare(a.dateDepot));
 }
 
-export async function ajouterCommande({ clientId, vetement, modele, tissu = '', echeance = '', prix = 0, notes = '', photoModele = '', photoTissu = '' }) {
+export async function ajouterCommande({ clientId, vetement = '', modele = '', tissu = '', echeance = '', prix = 0, paiement = 'non_paye', avance = 0, notes = '', photoModele = '', photoTissu = '' }) {
   const db = await ouvrirBase();
   const tx = db.transaction(['commandes', 'journal', 'parametres', 'photos'], 'readwrite');
   // Chaque photo est gardée dans le magasin « photos » ; la commande garde son identifiant.
@@ -111,12 +124,14 @@ export async function ajouterCommande({ clientId, vetement, modele, tissu = '', 
     id: crypto.randomUUID(),
     numeroDepot: await nouveauNumeroDepot(tx),
     clientId,
-    vetement: vetement.trim(),
+    vetement: (vetement || '').trim(),
     modele: (modele || '').trim(),
-    tissu: tissu.trim(),
+    tissu: (tissu || '').trim(),
     photos,
     echeance,
     prix: Number(prix) || 0,
+    paiement,
+    avance: paiement === 'avance' ? Number(avance) || 0 : 0,
     statut: 'recu',
     notes,
     dateDepot: maintenant(),
@@ -126,6 +141,39 @@ export async function ajouterCommande({ clientId, vetement, modele, tissu = '', 
   await journaliser(tx, 'creation', 'commande', commande.id, commande.numeroDepot);
   await tx.done;
   return commande;
+}
+
+// Modifie une commande depuis la fiche cliente. photoModele / photoTissu :
+// une nouvelle image (data URL) remplace l'ancienne, '' la retire, undefined n'y touche pas.
+export async function modifierCommande(id, changements, { photoModele, photoTissu } = {}) {
+  const db = await ouvrirBase();
+  const tx = db.transaction(['commandes', 'journal', 'photos'], 'readwrite');
+  const commande = await tx.objectStore('commandes').get(id);
+  if (!commande) throw new Error('Commande introuvable.');
+  const photos = { ...(commande.photos || {}) };
+  for (const [genre, image] of [['modele', photoModele], ['tissu', photoTissu]]) {
+    if (image === undefined) continue;
+    const ancienne = photos[genre] ? await tx.objectStore('photos').get(photos[genre]) : null;
+    if (ancienne && ancienne.image === image) continue;
+    if (ancienne) await tx.objectStore('photos').delete(ancienne.id);
+    delete photos[genre];
+    if (image) {
+      const idPhoto = crypto.randomUUID();
+      await tx.objectStore('photos').add({ id: idPhoto, genre, image, dateCreation: maintenant() });
+      photos[genre] = idPhoto;
+    }
+  }
+  const maj = { ...commande, ...changements, photos, dateModification: maintenant() };
+  if (maj.paiement !== 'avance') maj.avance = 0;
+  maj.prix = Number(maj.prix) || 0;
+  maj.avance = Number(maj.avance) || 0;
+  if (changements.statut && changements.statut !== commande.statut) {
+    maj.historiqueStatut = [...(commande.historiqueStatut || []), { statut: changements.statut, dateHeure: maintenant() }];
+  }
+  await tx.objectStore('commandes').put(maj);
+  await journaliser(tx, 'modification', 'commande', id, commande.numeroDepot);
+  await tx.done;
+  return maj;
 }
 
 export async function changerStatutCommande(id, statut) {
