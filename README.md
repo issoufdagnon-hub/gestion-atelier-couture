@@ -34,5 +34,5 @@ npm run build    # génère dist/ pour l'hébergement
 
 - Pas de synchronisation entre téléphones : chaque téléphone a sa propre base.
 - Pas de photo du vêtement ni de photo de référence du modèle (le champ existe déjà dans la commande).
-- Pas de rappels automatiques de rendez-vous (SMS ou WhatsApp) : à ajouter dans un module séparé.
+- Rappels de rendez-vous : le téléphone ouvre WhatsApp ou SMS avec le message prêt, à valider d'un appui. Un envoi automatique demanderait l'API WhatsApp Business ou un fournisseur SMS (module à part, avec un coût).
 - Pas encore testé dans un navigateur : les dépendances n'ont pas pu être installées dans l'environnement de création.

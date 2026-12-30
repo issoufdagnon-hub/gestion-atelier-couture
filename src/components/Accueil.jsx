@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { lireClients, lireCommandes, lireRendezVous, lireJournal, STATUTS_COMMANDE } from '../db/repository.js';
+import { rendezVousARappeler } from '../modules/rappels.js';
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
-export default function Accueil() {
+export default function Accueil({ allerA }) {
   const [donnees, setDonnees] = useState(null);
 
   useEffect(() => {
@@ -17,6 +18,7 @@ export default function Accueil() {
         enRetard: commandes.filter((c) => c.statut !== 'livre' && c.echeance && c.echeance < jour),
         pretsALivrer: commandes.filter((c) => c.statut === 'pret'),
         rdvDuJour: rdv.filter((r) => r.statut === 'prevu' && r.dateHeure.slice(0, 10) === jour),
+        rappelsAFaire: rendezVousARappeler(rdv),
         journal,
       });
     })();
@@ -34,6 +36,18 @@ export default function Accueil() {
         <div className="carte"><span>{donnees.pretsALivrer.length}</span>Prêts à livrer</div>
         <div className="carte"><span>{donnees.rdvDuJour.length}</span>RDV aujourd'hui</div>
       </div>
+
+      <h2>Rappels à envoyer (24 h)</h2>
+      {donnees.rappelsAFaire.length === 0 ? <p className="vide">Aucun rappel à envoyer.</p> : (
+        <ul className="liste">
+          {donnees.rappelsAFaire.map((r) => (
+            <li key={r.id}>
+              <span>{new Date(r.dateHeure).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · {r.motif || 'Rendez-vous'}</span>
+              <button className="principal" onClick={() => allerA && allerA('rdv')}>Ouvrir les rendez-vous</button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <h2>Commandes en retard</h2>
       {donnees.enRetard.length === 0 ? <p className="vide">Aucune.</p> : (

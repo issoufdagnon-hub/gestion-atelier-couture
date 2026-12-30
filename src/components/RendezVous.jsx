@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { lireClients, lireRendezVous, ajouterRendezVous, changerStatutRendezVous } from '../db/repository.js';
+import {
+  lireClients, lireRendezVous, ajouterRendezVous, changerStatutRendezVous, marquerRappelEnvoye,
+} from '../db/repository.js';
+import { messageRappel, lienWhatsApp, lienSms } from '../modules/rappels.js';
 
 const vide = { clientId: '', date: '', heure: '', motif: '' };
 
@@ -15,7 +18,8 @@ export default function RendezVous() {
   };
   useEffect(() => { charger(); }, []);
 
-  const nomClient = (id) => clients.find((c) => c.id === id)?.nom || '—';
+  const trouverClient = (id) => clients.find((c) => c.id === id);
+  const nomClient = (id) => trouverClient(id)?.nom || '—';
 
   const enregistrer = async (e) => {
     e.preventDefault();
@@ -37,6 +41,18 @@ export default function RendezVous() {
 
   const changer = async (id, statut) => {
     await changerStatutRendezVous(id, statut);
+    await charger();
+  };
+
+  // Ouvre WhatsApp ou SMS avec le message prêt, puis note l'envoi.
+  const rappeler = async (r, canal) => {
+    const client = trouverClient(r.clientId);
+    if (!client) return;
+    const message = messageRappel(client, r);
+    const lien = canal === 'whatsapp' ? lienWhatsApp(client.telephone, message) : lienSms(client.telephone, message);
+    if (!lien) return setErreur(`Pas de numéro de téléphone pour ${client.nom}.`);
+    window.open(lien, '_blank');
+    await marquerRappelEnvoye(r.id, canal);
     await charger();
   };
 
@@ -75,6 +91,11 @@ export default function RendezVous() {
             <li key={r.id} className="commande">
               <div><strong>{new Date(r.dateHeure).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</strong> · {nomClient(r.clientId)}</div>
               {r.motif && <div className="petit">{r.motif}</div>}
+              {r.rappelEnvoye && <div className="petit">Rappel envoyé par {r.rappelEnvoye.canal} le {new Date(r.rappelEnvoye.dateHeure).toLocaleDateString('fr-FR')}</div>}
+              <div className="statuts">
+                <button onClick={() => rappeler(r, 'whatsapp')}>Rappel WhatsApp</button>
+                <button onClick={() => rappeler(r, 'sms')}>Rappel SMS</button>
+              </div>
               <div className="statuts">
                 <button onClick={() => changer(r.id, 'fait')}>Fait</button>
                 <button onClick={() => changer(r.id, 'annule')}>Annulé</button>

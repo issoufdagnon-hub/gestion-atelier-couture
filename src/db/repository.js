@@ -165,6 +165,19 @@ export async function changerStatutRendezVous(id, statut) {
   return maj;
 }
 
+// Enregistre qu'un rappel a été envoyé (le message part depuis le téléphone de l'utilisatrice).
+export async function marquerRappelEnvoye(id, canal) {
+  const db = await ouvrirBase();
+  const tx = db.transaction(['rendezVous', 'journal'], 'readwrite');
+  const rdv = await tx.objectStore('rendezVous').get(id);
+  if (!rdv) throw new Error('Rendez-vous introuvable.');
+  const maj = { ...rdv, rappelEnvoye: { canal, dateHeure: maintenant() } };
+  await tx.objectStore('rendezVous').put(maj);
+  await journaliser(tx, 'rappel', 'rendezVous', id, canal);
+  await tx.done;
+  return maj;
+}
+
 // === JOURNAL ===
 
 export async function lireJournal(limite = 50) {
