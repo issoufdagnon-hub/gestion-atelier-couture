@@ -96,17 +96,25 @@ export async function lireCommandes() {
   return commandes.sort((a, b) => b.dateDepot.localeCompare(a.dateDepot));
 }
 
-export async function ajouterCommande({ clientId, vetement, modele, tissu = '', echeance = '', prix = 0, notes = '' }) {
+export async function ajouterCommande({ clientId, vetement, modele, tissu = '', echeance = '', prix = 0, notes = '', photoModele = '', photoTissu = '' }) {
   const db = await ouvrirBase();
-  const tx = db.transaction(['commandes', 'journal', 'parametres'], 'readwrite');
+  const tx = db.transaction(['commandes', 'journal', 'parametres', 'photos'], 'readwrite');
+  // Chaque photo est gardée dans le magasin « photos » ; la commande garde son identifiant.
+  const photos = {};
+  for (const [genre, image] of [['modele', photoModele], ['tissu', photoTissu]]) {
+    if (!image) continue;
+    const id = crypto.randomUUID();
+    await tx.objectStore('photos').add({ id, genre, image, dateCreation: maintenant() });
+    photos[genre] = id;
+  }
   const commande = {
     id: crypto.randomUUID(),
     numeroDepot: await nouveauNumeroDepot(tx),
     clientId,
     vetement: vetement.trim(),
-    modele: modele.trim(),
+    modele: (modele || '').trim(),
     tissu: tissu.trim(),
-    referencePhoto: '',
+    photos,
     echeance,
     prix: Number(prix) || 0,
     statut: 'recu',
@@ -134,6 +142,12 @@ export async function changerStatutCommande(id, statut) {
   await journaliser(tx, 'statut', 'commande', id, `${commande.numeroDepot} : ${statut}`);
   await tx.done;
   return maj;
+}
+
+export async function lirePhoto(id) {
+  if (!id) return null;
+  const db = await ouvrirBase();
+  return (await db.get('photos', id))?.image || null;
 }
 
 // === RENDEZ-VOUS ===

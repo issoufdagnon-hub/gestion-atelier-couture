@@ -13,6 +13,10 @@ Application PWA pour les couturières indépendantes : rendez-vous, fiches clien
 
 L'onglet Accueil affiche les commandes en retard, les vêtements prêts à livrer, les rendez-vous du jour, la sauvegarde et les dernières actions.
 
+## Photos du modèle et du tissu
+
+Dans le formulaire de dépôt : « Prendre une photo » ou « Importer une image » sous Modèle demandé, et « Prendre une photo » sous Tissu. Chaque photo est réduite (1280 pixels de côté, environ 100 à 250 Ko) puis gardée dans le magasin `photos` de la base (version 2). La liste des commandes montre une miniature ; un appui l'affiche en grand. Les photos font partie de la sauvegarde.
+
 ## Sauvegarde des données
 
 Les données restent dans le téléphone. Sur l'Accueil, le bloc « Sauvegarde » permet de :
@@ -51,7 +55,6 @@ npm run build    # génère dist/ pour l'hébergement
 ## Limites de cette première version
 
 - Pas de synchronisation entre téléphones : chaque téléphone a sa propre base.
-- Pas de photo du vêtement ni de photo de référence du modèle (le champ existe déjà dans la commande).
 - Rappels de rendez-vous : le téléphone ouvre WhatsApp ou SMS avec le message prêt, à valider d'un appui. Un envoi automatique demanderait l'API WhatsApp Business ou un fournisseur SMS (module à part, avec un coût).
 - Testé dans un navigateur simulé (pas encore sur un vrai téléphone).
 - Dans la version APK, le partage et le téléchargement du fichier de sauvegarde peuvent ne pas marcher : utiliser alors « Copier le texte de sauvegarde ».

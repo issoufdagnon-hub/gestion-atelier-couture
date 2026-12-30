@@ -69,3 +69,17 @@ label input, label select, label textarea { margin-top: 4px; color: var(--texte)
 .alerte-texte { color: var(--alerte); font-size: 0.8rem; font-style: normal; }
 .confirmation { background: #e8f6ec; padding: 10px; border-radius: 8px; }
 .actions.colonne { flex-direction: column; }
+
+/* Menu du bas : l'onglet actif reste lisible (texte prune sur fond blanc). */
+.menu-bas button.actif { background: none; border-color: transparent; border-radius: 0; color: var(--principal); font-weight: 700; box-shadow: inset 0 3px 0 var(--principal); }
+
+/* Photos des dépôts */
+.champ-photo { margin: -4px 0 10px; }
+.apercu { display: flex; align-items: flex-end; gap: 8px; margin-top: 8px; }
+.apercu img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd; }
+.miniatures { display: flex; gap: 8px; margin-top: 6px; }
+.miniature { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px; font-size: 0.75rem; }
+.miniature img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; }
+.photo-grande { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+.photo-grande img { max-width: 100%; max-height: 85vh; border-radius: 8px; }
+.photo-grande p { color: #fff; }

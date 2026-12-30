@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { lireClients, lireCommandes, ajouterCommande, changerStatutCommande, STATUTS_COMMANDE } from '../db/repository.js';
 import { correspond, chiffres } from '../modules/texte.js';
+import ChampPhoto from './ChampPhoto.jsx';
+import Miniature from './Miniature.jsx';
 
-const vide = { clientId: '', vetement: '', modele: '', tissu: '', echeance: '', prix: '', notes: '' };
+const vide = { clientId: '', vetement: '', modele: '', tissu: '', echeance: '', prix: '', notes: '', photoModele: '', photoTissu: '' };
 
 export default function Commandes() {
   const [clients, setClients] = useState([]);
@@ -26,7 +28,7 @@ export default function Commandes() {
     e.preventDefault();
     if (!formulaire.clientId) return setErreur('Choisis un client.');
     if (!formulaire.vetement.trim()) return setErreur('Indique le vêtement.');
-    if (!formulaire.modele.trim()) return setErreur('Indique le modèle demandé par le client.');
+    if (!formulaire.modele.trim() && !formulaire.photoModele) return setErreur('Indique le modèle demandé par le client, ou ajoute sa photo.');
     try {
       const c = await ajouterCommande(formulaire);
       setRecherche('');
@@ -96,9 +98,20 @@ export default function Commandes() {
           <label>Modèle demandé
             <input value={formulaire.modele} onChange={(e) => setFormulaire({ ...formulaire, modele: e.target.value })} />
           </label>
+          <ChampPhoto
+            titre="Photo du modèle"
+            importer
+            valeur={formulaire.photoModele}
+            onChange={(photo) => setFormulaire((f) => ({ ...f, photoModele: photo }))}
+          />
           <label>Tissu
             <input value={formulaire.tissu} onChange={(e) => setFormulaire({ ...formulaire, tissu: e.target.value })} />
           </label>
+          <ChampPhoto
+            titre="Photo du tissu"
+            valeur={formulaire.photoTissu}
+            onChange={(photo) => setFormulaire((f) => ({ ...f, photoTissu: photo }))}
+          />
           <div className="grille-2">
             <label>Échéance
               <input type="date" value={formulaire.echeance} onChange={(e) => setFormulaire({ ...formulaire, echeance: e.target.value })} />
@@ -120,7 +133,13 @@ export default function Commandes() {
           {affichees.map((c) => (
             <li key={c.id} className="commande">
               <div><strong>{c.numeroDepot}</strong> · {nomClient(c.clientId)}</div>
-              <div>{c.vetement} — modèle : {c.modele}{c.tissu ? ` (${c.tissu})` : ''}</div>
+              <div>{c.vetement} — modèle : {c.modele || 'voir la photo'}{c.tissu ? ` (${c.tissu})` : ''}</div>
+              {(c.photos?.modele || c.photos?.tissu) && (
+                <div className="miniatures">
+                  {c.photos?.modele && <Miniature id={c.photos.modele} titre="Modèle" />}
+                  {c.photos?.tissu && <Miniature id={c.photos.tissu} titre="Tissu" />}
+                </div>
+              )}
               {c.echeance && <div className="petit">Échéance : {c.echeance}</div>}
               <div className="statuts">
                 {STATUTS_COMMANDE.map((s) => (

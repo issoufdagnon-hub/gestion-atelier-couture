@@ -10,8 +10,8 @@
 import { openDB } from 'idb';
 
 export const NOM_BASE = 'gestion-atelier-couture';
-export const VERSION_BASE = 1;
-export const MAGASINS = ['clients', 'commandes', 'rendezVous', 'journal', 'parametres'];
+export const VERSION_BASE = 2;
+export const MAGASINS = ['clients', 'commandes', 'rendezVous', 'journal', 'parametres', 'photos'];
 
 let connexion = null;
 
@@ -42,7 +42,12 @@ export function ouvrirBase() {
           // Paramètres : compteurs et réglages de l'atelier.
           db.createObjectStore('parametres', { keyPath: 'cle' });
         }
-        // Prochaine version : if (ancienneVersion < 2) { ... }
+        if (ancienneVersion < 2) {
+          // Photos : modèle demandé et tissu de chaque dépôt, gardées à part
+          // pour que la liste des commandes reste rapide à charger.
+          db.createObjectStore('photos', { keyPath: 'id' });
+        }
+        // Prochaine version : if (ancienneVersion < 3) { ... }
       },
       // Une nouvelle version de l'appli est ouverte ailleurs : on libère la base
       // pour qu'elle puisse se mettre à jour, puis on recharge la page.
