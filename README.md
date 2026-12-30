@@ -36,3 +36,12 @@ npm run build    # génère dist/ pour l'hébergement
 - Pas de photo du vêtement ni de photo de référence du modèle (le champ existe déjà dans la commande).
 - Rappels de rendez-vous : le téléphone ouvre WhatsApp ou SMS avec le message prêt, à valider d'un appui. Un envoi automatique demanderait l'API WhatsApp Business ou un fournisseur SMS (module à part, avec un coût).
 - Pas encore testé dans un navigateur : les dépendances n'ont pas pu être installées dans l'environnement de création.
+
+## Construire l'APK Android
+
+Le workflow `Construire l'APK Android` (onglet Actions de GitHub, bouton « Run workflow ») produit un fichier .apk, publié dans une Release. Il faut d'abord ajouter ces secrets dans Settings, puis Secrets and variables, puis Actions :
+
+- `ANDROID_KEYSTORE_B64` : le keystore encodé en base64
+- `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
+
+Utiliser le même keystore que l'app DIALLO permet de mettre à jour l'app sur le téléphone sans la désinstaller. Ne jamais publier ces valeurs dans le code.
