@@ -8,7 +8,7 @@
 const CACHE = 'atelier-couture-v2';
 
 self.addEventListener('install', (ev) => {
-  ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest'])));
+  ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icones/icone-192.png', './icones/icone-512.png'])));
   self.skipWaiting();
 });
 
